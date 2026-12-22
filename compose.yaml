@@ -1,0 +1,36 @@
+services:
+  store:
+    build: .
+    command: ["python", "-m", "uvicorn", "store_service.main:app", "--host", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - store_data:/app/data
+
+  analysis:
+    build: .
+    command: ["python", "-m", "uvicorn", "analysis_service.main:app", "--host", "0.0.0.0"]
+    environment:
+      STORE_URL: http://store:8000
+    ports:
+      - "127.0.0.1:8002:8000"
+    volumes:
+      - analysis_data:/app/data
+
+  gateway:
+    build: .
+    command: ["python", "-m", "uvicorn", "gateway.main:app", "--host", "0.0.0.0"]
+    environment:
+      STORE_URL: http://store:8000
+      ANALYSIS_URL: http://analysis:8000
+    depends_on:
+      store:
+        condition: service_healthy
+      analysis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  analysis_data:
+  store_data:
